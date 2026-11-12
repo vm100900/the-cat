@@ -1,0 +1,7 @@
+{
+  "generator.thecat.skyblock": "Skyblock",
+  "block.thecat.dog_pen_dirt": "Dog Pen Dirt",
+  "entity.thecat.bloodline_cat": "Bloodline Cat",
+  "death.attack.thecat.bloodline": "%1$s died because the cat's bloodline ended",
+  "message.thecat.not_skyblock": "The Cat only works in Skyblock worlds. Create a new world with the Skyblock world type to play."
+}

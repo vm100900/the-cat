@@ -1,0 +1,12 @@
+[
+  {"item":"minecraft:string","weight":100,"tier":0},
+  {"item":"minecraft:feather","weight":80,"tier":0},
+  {"item":"minecraft:gold_ingot","weight":30,"tier":1},
+  {"item":"minecraft:emerald","weight":25,"tier":1},
+  {"item":"minecraft:diamond","weight":10,"tier":2},
+  {"item":"minecraft:enchanted_book","weight":8,"tier":2},
+  {"item":"minecraft:netherite_scrap","weight":4,"tier":3},
+  {"item":"minecraft:totem_of_undying","weight":2,"tier":3},
+  {"item":"minecraft:lava_bucket","weight":100,"tier":0},
+  {"item":"minecraft:white_wool","weight":250,"tier":0,"count":3}
+]

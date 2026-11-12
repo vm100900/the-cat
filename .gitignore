@@ -1,0 +1,12 @@
+# build output and caches
+build/
+build-*/
+.gradle/
+.idea/
+*.iml
+# local dev server / test runs
+run/
+# macOS
+.DS_Store
+# release binaries are attached to releases, not committed
+release/*.jar

@@ -1,0 +1,21 @@
+{
+	"schemaVersion": 1,
+	"id": "thecat",
+	"version": "${version}",
+	"name": "The Cat",
+	"authors": ["Viren Vijay Mane"],
+	"description": "Skyblock worlds only (create the world with the Skyblock world type; in any other world the mod does nothing). A skyblock-style survival start: you begin on your own floating island with a special, nearly immortal cat that leaves a prize whenever you sleep. A hostile, immortal dog hunts the cat and slowly chews blocks. Every player gets a separate island, and if the cat and its bloodline cats all die, your island resets.",
+	"license": "BSD-3-Clause",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["com.thecat.TheCatMod"],
+		"client": ["com.thecat.client.TheCatClient"]
+	},
+	"mixins": ["thecat.client.mixins.json"],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "${minecraft_dependency}",
+		"java": ">=25",
+		"fabric-api": "${fabric_api_dependency}"
+	}
+}

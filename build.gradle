@@ -1,0 +1,107 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'maven-publish'
+}
+
+version = project.mod_version
+
+// Per-Minecraft-version build directory so 26.2 and 26.3 builds do not overwrite each other: -PbuildDirName=build-26.2
+if (project.hasProperty('buildDirName')) {
+	layout.buildDirectory = file(project.property('buildDirName'))
+}
+group = 'com.thecat'
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	testImplementation platform('org.junit:junit-bom:5.11.0')
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+	useJUnitPlatform()
+	// Read by SupportedVersionsTest: the fabric.mod.json minecraft range must match exactly this list.
+	systemProperty "thecat.supportedMinecraftVersions", project.supported_minecraft_versions
+	systemProperty "thecat.minecraftVersion", project.minecraft_version
+	inputs.property "supportedMinecraftVersions", project.supported_minecraft_versions
+}
+
+// Fabric gametests (Loom 1.20 API): creates the `gametest` source set, the `runGameTest` task
+// (headless server, build/run/gameTest) and registers the source set as mod `thecat-gametest`.
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "thecat-gametest"
+		enableGameTests = true
+		enableClientGameTests = false
+		eula = true
+	}
+}
+
+// Fabric CLIENT gametests (screenshots in a real client). Kept in their own source set `src/clientgametest`
+// (mod `thecat-clientgametest`) so the server gametest mod's initializer (which turns the first-join starter kit
+// off) is NOT loaded in the client run. Run on demand only: `./gradlew runClientGameTest`. Nothing in `build`
+// or `check` depends on it (fabricApi's enableClientGameTests stays false, so Loom wires nothing in).
+sourceSets {
+	clientgametest {
+		compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+		runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+	}
+}
+
+loom {
+	mods {
+		"thecat-clientgametest" {
+			sourceSet sourceSets.clientgametest
+		}
+	}
+	runs {
+		clientGameTest {
+			client()
+			name = "Client Game Test"
+			source sourceSets.clientgametest
+			runDir "build/run/clientGameTest"
+			property "fabric.client.gametest", ""
+			property "fabric.client.gametest.modid", "thecat-clientgametest"
+			programArgs "--username", "Player0"
+			ideConfigGenerated false
+		}
+	}
+}
+
+processResources {
+	def props = [
+		"version": project.version,
+		"minecraft_dependency": project.minecraft_dependency,
+		"fabric_api_dependency": project.fabric_api_dependency,
+	]
+	inputs.properties props
+	filesMatching("fabric.mod.json") {
+		expand props
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+jar {
+	from("LICENSE") {
+		rename { "${it}_${project.base.archivesName.get()}" }
+	}
+}
+
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+// Keep each Minecraft version's gametest world in its own build directory (Loom's default is build/run/gameTest
+// regardless of the build directory), so a 26.2 run never loads a world saved by 26.3 or the reverse.
+loom.runs.matching { it.name == 'gameTest' }.configureEach {
+	runDir project.relativePath(layout.buildDirectory.dir('run/gameTest').get().asFile)
+}

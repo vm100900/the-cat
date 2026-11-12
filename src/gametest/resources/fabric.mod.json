@@ -1,0 +1,26 @@
+{
+	"schemaVersion": 1,
+	"id": "thecat-gametest",
+	"version": "1.0.0",
+	"name": "The Cat gametests",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.thecat.GameTestSetup"
+		],
+		"fabric-gametest": [
+			"com.thecat.CatGameTest",
+			"com.thecat.DogGameTest",
+			"com.thecat.StarterGameTest",
+			"com.thecat.BloodlineGameTest",
+			"com.thecat.CatDayGameTest",
+			"com.thecat.BloodlineRecoveryGameTest",
+			"com.thecat.IslandGameTest",
+			"com.thecat.SkyblockGateGameTest"
+		]
+	},
+	"depends": {
+		"thecat": "*",
+		"fabric-gametest-api-v1": "*"
+	}
+}

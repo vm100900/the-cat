@@ -1,0 +1,16 @@
+{
+	"schemaVersion": 1,
+	"id": "thecat-clientgametest",
+	"version": "1.0.0",
+	"name": "The Cat client gametests (screenshots)",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"com.thecat.clientgametest.ScreenshotClientGameTest"
+		]
+	},
+	"depends": {
+		"thecat": "*",
+		"fabric-client-gametest-api-v1": "*"
+	}
+}
