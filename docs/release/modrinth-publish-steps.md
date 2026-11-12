@@ -42,7 +42,7 @@ Fabric API must be a **required dependency** of the version (set in step 5). Sea
 
 ## 5. Upload the version
 1. Open the **Versions** tab and click **Create a version**.
-2. **Upload file:** `release/thecat-0.1.0-alpha.1.jar` as the primary file.
+2. **Upload file:** `release/thecat-0.1.0-fabric-alpha.1.jar` as the primary file.
    - Optional: also add `thecat-0.1.0-alpha.1-sources.jar` as an additional file (mark it as "Sources jar" if asked).
 3. **Version number:** `0.1.0-alpha.1`
 4. **Version title:** `0.1.0-alpha.1 (alpha)`

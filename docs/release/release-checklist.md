@@ -1,6 +1,6 @@
 # Release checklist (nothing has been uploaded)
 
-Jar to upload: `<repo>/release/thecat-0.1.0-alpha.1.jar` (one jar for Minecraft 26.2 and 26.3)
+Jar to upload: `<repo>/release/thecat-0.1.0-fabric-alpha.1.jar` (one jar for Minecraft 26.2 and 26.3)
 Optional sources jar: `<repo>/release/thecat-0.1.0-alpha.1-sources.jar`
 
 You need to provide or decide:
