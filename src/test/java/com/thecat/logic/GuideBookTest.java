@@ -81,9 +81,10 @@ class GuideBookTest {
         assertTrue(t.contains(ChewRules.SOFT_TICKS / 20 + " s"));
         assertTrue(t.contains("takes him " + ChewRules.PEN_DIRT_TICKS / 20 / 60 + " min to chew out"));
         assertTrue(t.contains(ChewRules.DEFAULT_TICKS / 20 + " s"));
-        assertTrue(t.contains("+" + HungerBar.feedAmount(BondLogic.FoodTier.ORDINARY) + " hunger"));
-        assertTrue(t.contains("+" + HungerBar.feedAmount(BondLogic.FoodTier.PREMIUM) + " hunger"));
-        assertTrue(t.contains("+" + BondLogic.gain(BondLogic.FoodTier.PREMIUM) + " bond"));
+        assertTrue(t.contains("+" + HungerBar.feedAmount(BondLogic.FoodTier.RAW_FISH) + " hunger"));
+        assertTrue(t.contains("+" + BondLogic.gain(BondLogic.FoodTier.RAW_FISH) + "/+" + BondLogic.gain(BondLogic.FoodTier.COOKED_FISH)
+            + "/+" + BondLogic.gain(BondLogic.FoodTier.GOLDEN_CARROT) + "/+" + BondLogic.gain(BondLogic.FoodTier.GOLDEN_APPLE)
+            + "/+" + BondLogic.gain(BondLogic.FoodTier.ENCHANTED_APPLE) + " bond/day"));
         assertTrue(t.contains(GuideBook.SLEEP_TICKS / 20 + " s"));
         assertTrue(t.contains("puts him to sleep for " + GuideBook.SLEEP_TICKS / 20 + " s"));
         assertTrue(t.contains("wakes and hunts the cat again"));
@@ -98,7 +99,8 @@ class GuideBookTest {
         assertTrue(second.contains("spruce tree on the island for wood"), second);
         assertTrue(second.contains("gravel"), second);
         assertFalse(t.toLowerCase().contains("sapling"));
-        assertTrue(GuideBook.pages().get(GuideBook.pages().size() - 1).contains("water, a fishing rod and gravel"));
+        assertTrue(GuideBook.pages().get(GuideBook.pages().size() - 1).contains("water, lava, a fishing rod and gravel"));
+        assertFalse(t.contains("Lava: cat gifts"));
         assertTrue(second.contains("cannot be hurt"), second);
         for (String gone : List.of("cube", "room", "wall takes", "per block"))
             assertFalse(t.contains(gone), gone);
@@ -131,12 +133,17 @@ class GuideBookTest {
         try (InputStream in = GuideBookTest.class.getResourceAsStream("/data/thecat/food_tiers.json")) {
             json = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
-        String premium = json.substring(json.indexOf("\"premium\""), json.indexOf("]", json.indexOf("\"premium\"")));
-        String ordinary = json.substring(json.indexOf("\"ordinary\""), json.indexOf("]", json.indexOf("\"ordinary\"")));
-        for (String id : GuideBook.PREMIUM_IDS) assertTrue(premium.contains("\"" + id + "\""), id);
-        for (String id : GuideBook.ORDINARY_IDS) assertTrue(ordinary.contains("\"" + id + "\""), id);
-        assertEquals(GuideBook.PREMIUM_IDS.size(), premium.split("minecraft:").length - 1);
-        assertEquals(GuideBook.ORDINARY_IDS.size(), ordinary.split("minecraft:").length - 1);
+        com.google.gson.JsonObject o = com.google.gson.JsonParser.parseString(json).getAsJsonObject();
+        java.util.List<String> ordinary = new java.util.ArrayList<>();
+        o.getAsJsonArray("raw_fish").forEach(e -> ordinary.add(e.getAsString()));
+        o.getAsJsonArray("cooked_fish").forEach(e -> ordinary.add(e.getAsString()));
+        assertEquals(GuideBook.ORDINARY_IDS.size(), ordinary.size());
+        assertEquals(java.util.Set.copyOf(GuideBook.ORDINARY_IDS), java.util.Set.copyOf(ordinary));
+        java.util.List<String> premium = new java.util.ArrayList<>();
+        o.getAsJsonArray("golden_carrot").forEach(e -> premium.add(e.getAsString()));
+        o.getAsJsonArray("golden_apple").forEach(e -> premium.add(e.getAsString()));
+        o.getAsJsonArray("enchanted_apple").forEach(e -> premium.add(e.getAsString()));
+        assertEquals(GuideBook.PREMIUM_IDS, premium);
         String t = all();
         for (String n : List.of("cod", "salmon", "tropical fish", "golden carrot", "golden apple", "enchanted golden apple")) assertTrue(t.contains(n), n);
     }

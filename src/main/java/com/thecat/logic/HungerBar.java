@@ -28,5 +28,11 @@ public final class HungerBar {
         }
     }
 
-    public static int feedAmount(FoodTier tier) { return tier == FoodTier.PREMIUM ? 8 : 4; }
+    public static int feedAmount(FoodTier tier) {
+        return switch (tier) {
+            case RAW_FISH -> 4;
+            case COOKED_FISH -> 6;
+            case GOLDEN_CARROT, GOLDEN_APPLE, ENCHANTED_APPLE -> 8;
+        };
+    }
 }

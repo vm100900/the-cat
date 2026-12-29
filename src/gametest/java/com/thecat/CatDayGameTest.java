@@ -251,22 +251,33 @@ public class CatDayGameTest {
 		patch(cat, tag -> tag.putInt("hunger", 4));
 		owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COD));
 		cat.mobInteract(owner, InteractionHand.MAIN_HAND);
-		helper.assertValueEqual(cat.getLastFedDay(), 20L, "ordinary food did not count as today's feeding");
-		helper.assertValueEqual(cat.getBond(), 0, "ordinary food gave bond");
-		helper.assertValueEqual(cat.getHungerState().hunger(), 4 + HungerBar.feedAmount(BondLogic.FoodTier.ORDINARY), "hunger after cod");
+		helper.assertValueEqual(cat.getLastFedDay(), 20L, "raw fish did not count as today's feeding");
+		helper.assertValueEqual(cat.getBond(), 1, "raw fish bond on first feeding");
+		helper.assertValueEqual(cat.getHungerState().hunger(), 4 + HungerBar.feedAmount(BondLogic.FoodTier.RAW_FISH), "hunger after cod");
+		// Spamming raw fish on the same day grants no further bond, while upgrading to golden carrot pushes today's cap to 4.
+		owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COD));
+		cat.mobInteract(owner, InteractionHand.MAIN_HAND);
+		helper.assertValueEqual(cat.getBond(), 1, "second raw fish on same day gave bond");
 		owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GOLDEN_CARROT, 2));
 		cat.mobInteract(owner, InteractionHand.MAIN_HAND);
 		cat.mobInteract(owner, InteractionHand.MAIN_HAND);
-		helper.assertValueEqual(cat.getBond(), 2, "bond after two golden carrots");
-		helper.assertTrue(owner.getMainHandItem().isEmpty(), "premium food not eaten");
+		helper.assertValueEqual(cat.getBond(), 4, "bond after golden carrots on same day");
+		helper.assertTrue(owner.getMainHandItem().isEmpty(), "golden carrots not eaten");
 		owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BREAD));
 		cat.mobInteract(owner, InteractionHand.MAIN_HAND);
 		helper.assertValueEqual(owner.getMainHandItem().getCount(), 1, "bread is not cat food");
-		helper.assertValueEqual(cat.getBond(), 2, "bread changed the bond");
+		helper.assertValueEqual(cat.getBond(), 4, "bread changed the bond");
 
-		PrizeRoller.PrizeEntry rare = SleepPrizeHandler.pool().stream().filter(e -> e.tier() > 0).findFirst().orElseThrow();
+		// Next day resets the daily cap; golden apple adds +8 -> 12 (unlocking tier 1 at minBond 10).
+		cat.setDayForTest(21L);
+		owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GOLDEN_APPLE));
+		cat.mobInteract(owner, InteractionHand.MAIN_HAND);
+		helper.assertValueEqual(cat.getBond(), 12, "bond after golden apple on next day");
+
+		PrizeRoller.PrizeEntry uncommon = SleepPrizeHandler.pool().stream().filter(e -> e.tier() == 1).findFirst().orElseThrow();
 		PrizeRoller.PrizeEntry wool = SleepPrizeHandler.pool().stream().filter(e -> e.tier() == 0).findFirst().orElseThrow();
-		helper.assertTrue(PrizeRoller.weight(rare, cat.getBond()) > PrizeRoller.weight(rare, 0), "bond did not raise a rare weight");
+		helper.assertValueEqual(PrizeRoller.weight(uncommon, 0), 0L, "tier-1 item unlocked at bond 0");
+		helper.assertTrue(PrizeRoller.weight(uncommon, cat.getBond()) > 0L, "bond did not unlock tier-1 weight");
 		helper.assertValueEqual(PrizeRoller.weight(wool, cat.getBond()), PrizeRoller.weight(wool, 0), "tier-0 weight changed with bond");
 
 		long day = cat.currentDay();
@@ -424,7 +435,7 @@ public class CatDayGameTest {
 			throw new IllegalStateException(e);
 		}
 		int n = 0;
-		for (var tier : List.of(BondLogic.FoodTier.ORDINARY, BondLogic.FoodTier.PREMIUM)) {
+		for (var tier : BondLogic.FoodTier.values()) {
 			for (var e : o.getAsJsonArray(tier.name().toLowerCase(java.util.Locale.ROOT))) {
 				Identifier id = Identifier.parse(e.getAsString());
 				helper.assertTrue(BuiltInRegistries.ITEM.containsKey(id), "not a registered item: " + id);

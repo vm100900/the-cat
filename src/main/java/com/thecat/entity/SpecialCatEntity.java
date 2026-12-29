@@ -78,6 +78,8 @@ public class SpecialCatEntity extends Cat {
 
 	private int bond;
 	private static final long UNSET = Long.MIN_VALUE;
+	private long bondDay = UNSET;
+	private int bondGainedToday;
 	private long lastFedDay = UNSET;
 	private boolean deathHandled;
 	private long hostileUntilDay;
@@ -225,7 +227,10 @@ public class SpecialCatEntity extends Cat {
 	public void feed(ItemStack stack) {
 		FoodTier tier = tierOf(stack);
 		if (tier == null) return;
-		bond += BondLogic.gain(tier);
+		BondLogic.DailyBondResult res = BondLogic.gainForDay(tier, currentDay(), bondDay, bondGainedToday);
+		bond += res.delta();
+		bondDay = res.bondDay();
+		bondGainedToday = res.gainedToday();
 		hungerState = hungerState.feed(HungerBar.feedAmount(tier));
 		lastFedDay = currentDay();
 		stack.shrink(1);
@@ -616,6 +621,8 @@ public class SpecialCatEntity extends Cat {
 	protected void addAdditionalSaveData(ValueOutput out) {
 		super.addAdditionalSaveData(out);
 		out.putInt("bond", bond);
+		if (bondDay != UNSET) out.putLong("bondDay", bondDay);
+		out.putInt("bondGainedToday", bondGainedToday);
 		if (lastFedDay != UNSET) out.putLong("lastFedDay", lastFedDay);
 		out.putLong("hostileUntilDay", hostileUntilDay);
 		out.putLong("lastSeenDay", lastSeenDay);
@@ -629,6 +636,8 @@ public class SpecialCatEntity extends Cat {
 	protected void readAdditionalSaveData(ValueInput in) {
 		super.readAdditionalSaveData(in);
 		bond = in.getIntOr("bond", 0);
+		bondDay = in.getLongOr("bondDay", UNSET);
+		bondGainedToday = in.getIntOr("bondGainedToday", 0);
 		lastFedDay = in.getLongOr("lastFedDay", UNSET);
 		hostileUntilDay = in.getLongOr("hostileUntilDay", 0L);
 		lastSeenDay = in.getLongOr("lastSeenDay", Long.MIN_VALUE);
@@ -646,8 +655,9 @@ public class SpecialCatEntity extends Cat {
 		try (InputStream is = SpecialCatEntity.class.getResourceAsStream("/data/thecat/food_tiers.json")) {
 			if (is == null) throw new IllegalStateException("missing data/thecat/food_tiers.json");
 			JsonObject root = JsonParser.parseReader(new InputStreamReader(is, StandardCharsets.UTF_8)).getAsJsonObject();
-			put(map, root.getAsJsonArray("ordinary"), FoodTier.ORDINARY);
-			put(map, root.getAsJsonArray("premium"), FoodTier.PREMIUM);
+			for (FoodTier tier : FoodTier.values()) {
+				put(map, root.getAsJsonArray(tier.name().toLowerCase(java.util.Locale.ROOT)), tier);
+			}
 		} catch (java.io.IOException e) {
 			throw new IllegalStateException("failed to read food_tiers.json", e);
 		}

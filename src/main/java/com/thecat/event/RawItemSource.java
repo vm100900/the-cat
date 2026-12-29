@@ -16,6 +16,7 @@ import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SmithingTransformRecipe;
 import net.minecraft.world.item.crafting.display.RecipeDisplay;
 import net.minecraft.world.item.crafting.display.ShapedCraftingRecipeDisplay;
 import net.minecraft.world.item.crafting.display.ShapelessCraftingRecipeDisplay;
@@ -59,7 +60,9 @@ public final class RawItemSource {
 	static String idOf(Item item) { return BuiltInRegistries.ITEM.getKey(item).toString(); }
 
 	/**
-	 * Every recipe of type {@code RecipeType.CRAFTING} (shaped, shapeless, transmute, decorated pot, special ones).
+	 * Every recipe of type {@code RecipeType.CRAFTING} (shaped, shapeless, transmute, decorated pot, special ones)
+	 * plus smithing-table upgrade recipes ({@link SmithingTransformRecipe}, e.g. diamond gear to netherite gear;
+	 * cosmetic {@code SmithingTrimRecipe} is excluded so existing armor types stay untouched).
 	 * Slots come from {@code Recipe#placementInfo().ingredients()} (an {@link Ingredient} expands its tag via
 	 * {@code Ingredient#items()}); when a recipe is not placeable (special recipes) the slots come from its shaped or
 	 * shapeless {@link RecipeDisplay}. Results come from {@code RecipeDisplay#result()} resolved with the overworld's
@@ -70,7 +73,7 @@ public final class RawItemSource {
 		List<RawItemFilter.Recipe> out = new ArrayList<>();
 		for (RecipeHolder<?> holder : server.getRecipeManager().getRecipes()) {
 			Recipe<?> recipe = holder.value();
-			if (recipe.getType() != RecipeType.CRAFTING) continue;
+			if (recipe.getType() != RecipeType.CRAFTING && !(recipe instanceof SmithingTransformRecipe)) continue;
 			List<Set<String>> placementSlots = null;
 			PlacementInfo placement = recipe.placementInfo();
 			if (!placement.isImpossibleToPlace()) {

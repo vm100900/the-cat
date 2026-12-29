@@ -13,7 +13,7 @@ Minecraft 26.2 and 26.3 (one jar for both), Fabric Loader >= 0.20.1, Fabric API 
 - Immortal hostile dog that chews blocks, with sleep-by-bone (60 s), leash, fence confinement and a pen made of dog-pen dirt.
 - Bloodline cats and the island reset when the whole bloodline dies (the owner dies and the island is deleted and rebuilt).
 - Per-player islands 64 blocks apart, with personal respawn points.
-- Verified by 159 unit tests and 72 gametests on both Minecraft 26.2 and 26.3; the same jar passes the gametest suite on both versions.
+- Verified by 162 unit tests and 72 gametests on both Minecraft 26.2 and 26.3; the same jar passes the gametest suite on both versions.
 
 ### Known limitations
 - Bond does not decay when the cat goes unfed (undecided design choice).

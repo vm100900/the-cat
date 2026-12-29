@@ -2,6 +2,7 @@ package com.thecat.logic;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -44,5 +45,28 @@ class WildcardPrizeTest {
             assertTrue(counts[k] > 0, "index " + k + " never picked");
             assertEquals(expected, counts[k], expected * 0.1, "index " + k);
         }
+    }
+
+    @Test void pickTieredRespectsBondThresholds() {
+        List<List<String>> byTier = List.of(
+            List.of("dirt", "sand"),
+            List.of("iron_ingot"),
+            List.of("diamond"),
+            List.of("ancient_debris", "elytra"));
+        Random rnd = new Random(42);
+        for (int i = 0; i < 500; i++) {
+            String at0 = WildcardPrize.pickTiered(byTier, 0, rnd.nextDouble(), rnd.nextDouble());
+            assertTrue(List.of("dirt", "sand").contains(at0), "bond 0 gave " + at0);
+            String at10 = WildcardPrize.pickTiered(byTier, 10, rnd.nextDouble(), rnd.nextDouble());
+            assertTrue(List.of("dirt", "sand", "iron_ingot").contains(at10), "bond 10 gave " + at10);
+            String at30 = WildcardPrize.pickTiered(byTier, 30, rnd.nextDouble(), rnd.nextDouble());
+            assertFalse(List.of("ancient_debris", "elytra").contains(at30), "bond 30 gave " + at30);
+        }
+        int highTierHits = 0;
+        for (int i = 0; i < 5000; i++) {
+            String at100 = WildcardPrize.pickTiered(byTier, 100, rnd.nextDouble(), rnd.nextDouble());
+            if (List.of("ancient_debris", "elytra").contains(at100)) highTierHits++;
+        }
+        assertTrue(highTierHits > 100, "high bond should unlock tier 3: " + highTierHits);
     }
 }

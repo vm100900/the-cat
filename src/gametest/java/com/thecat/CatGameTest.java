@@ -395,7 +395,7 @@ public class CatGameTest {
 		owner.snapTo(helper.absoluteVec(new Vec3(2.5, 1, 4.5)));
 		cat.tame(owner);
 		helper.assertValueEqual(SpecialCatEntity.tierOf(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TROPICAL_FISH)),
-			com.thecat.logic.BondLogic.FoodTier.ORDINARY, "tropical fish tier");
+			com.thecat.logic.BondLogic.FoodTier.RAW_FISH, "tropical fish tier");
 		java.util.Set<java.util.UUID> preexisting = new java.util.HashSet<>();
 		wool(helper, java.util.Set.of()).forEach(e -> preexisting.add(e.getUUID()));
 		try {
@@ -405,8 +405,9 @@ public class CatGameTest {
 				owner.setItemInHand(InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TROPICAL_FISH));
 				cat.mobInteract(owner, InteractionHand.MAIN_HAND);
 				helper.assertTrue(owner.getMainHandItem().isEmpty(), "fish not eaten");
-				helper.assertValueEqual(cat.getHungerState().hunger(), 10 + HungerBar.feedAmount(com.thecat.logic.BondLogic.FoodTier.ORDINARY), "hunger after tropical fish");
-				helper.assertValueEqual(cat.getBond(), bond, "tropical fish gave bond");
+				helper.assertValueEqual(cat.getHungerState().hunger(), 10 + HungerBar.feedAmount(com.thecat.logic.BondLogic.FoodTier.RAW_FISH), "hunger after tropical fish");
+				int expectedBond = round == 0 ? bond + 1 : bond;
+				helper.assertValueEqual(cat.getBond(), expectedBond, "tropical fish bond round " + round);
 			}
 			helper.assertValueEqual(wool(helper, preexisting).size(), 0, "tropical fish dropped wool");
 		} finally {
@@ -424,7 +425,7 @@ public class CatGameTest {
 			long total = 0, before = 0;
 			boolean found = false;
 			for (var e : pool) {
-				long w = (long) e.baseWeight() * (1 + (long) bond * e.tier());
+				long w = com.thecat.logic.PrizeRoller.weight(e, bond);
 				if (e.itemId().equals("minecraft:white_wool")) { found = true; before = total; total += w; continue; }
 				total += w;
 			}
@@ -454,8 +455,8 @@ public class CatGameTest {
 	 */
 	static final int RAW_WILDCARD_COUNT = switch (net.fabricmc.loader.api.FabricLoader.getInstance()
 			.getModContainer("minecraft").orElseThrow().getMetadata().getVersion().getFriendlyString()) {
-		case "26.2" -> 471;
-		default -> 477;
+		case "26.2" -> 459;
+		default -> 465;
 	};
 
 	@GameTest(maxTicks = 5)
@@ -484,7 +485,8 @@ public class CatGameTest {
 				"command_block", "barrier", "bedrock", "debug_stick", "white_wool", "air", "netherite_ingot",
 				"knowledge_book", "infested_stone", "crimson_stem", "oak_wood", "firework_star", "gold_nugget",
 				"gold_block", "coal_block", "redstone_block", "lapis_block", "emerald_block", "raw_iron_block", "copper_block",
-				"copper_nugget", "rabbit_hide", "white_dye", "bone_meal", "trial_spawner", "spawner", "budding_amethyst", "player_head"))
+				"copper_nugget", "rabbit_hide", "white_dye", "bone_meal", "trial_spawner", "spawner", "budding_amethyst", "player_head",
+				"netherite_helmet", "netherite_pickaxe", "netherite_sword"))
 			if (ids.contains("minecraft:" + n)) present.add(n);
 		for (String id : ids) if (id.endsWith("_spawn_egg")) present.add(id);
 		for (var it : items) if (reg.wrapAsHolder(it).is(net.minecraft.tags.ItemTags.LOGS)) present.add(reg.getKey(it) + " (log tag)");
@@ -515,15 +517,27 @@ public class CatGameTest {
 		var book = com.thecat.event.SleepPrizeHandler.stackOf(level, net.minecraft.world.item.Items.ENCHANTED_BOOK);
 		var stored = book.get(net.minecraft.core.component.DataComponents.STORED_ENCHANTMENTS);
 		helper.assertTrue(stored != null && !stored.isEmpty(), "wildcard enchanted book has no enchantment");
-		java.util.Set<net.minecraft.world.item.Item> seen = new java.util.HashSet<>();
+		var tiers = com.thecat.event.SleepPrizeHandler.wildcardTiers(level.getServer());
+		for (int t = 0; t < tiers.size(); t++)
+			helper.assertFalse(tiers.get(t).isEmpty(), "wildcard tier " + t + " empty");
+		java.util.Set<net.minecraft.world.item.Item> seenAt0 = new java.util.HashSet<>();
 		for (int i = 0; i < 200; i++) {
 			var st = com.thecat.event.SleepPrizeHandler.createPrize(level, 0, 0.0199 * i / 200.0);
 			helper.assertFalse(st.isEmpty(), "wildcard hit gave an empty stack");
 			helper.assertValueEqual(st.getCount(), 1, "wildcard stack size");
 			helper.assertTrue(items.contains(st.getItem()), "wildcard hit outside the raw list: " + st);
-			seen.add(st.getItem());
+			helper.assertValueEqual(com.thecat.logic.WildcardTiers.tierOf(reg.getKey(st.getItem()).toString()), 0,
+				"bond 0 wildcard gave higher-tier item: " + st);
+			seenAt0.add(st.getItem());
 		}
-		helper.assertTrue(seen.size() > Math.min(100, items.size() / 2), "wildcard picks not spread over the raw list: " + seen.size());
+		helper.assertTrue(seenAt0.size() > 50, "bond-0 wildcard picks not spread over tier 0: " + seenAt0.size());
+		java.util.Set<net.minecraft.world.item.Item> seenHigh = new java.util.HashSet<>();
+		for (int i = 0; i < 400; i++) {
+			var st = com.thecat.event.SleepPrizeHandler.createPrize(level, 100, 0.0199 * i / 400.0);
+			seenHigh.add(st.getItem());
+		}
+		helper.assertTrue(seenHigh.stream().anyMatch(it -> com.thecat.logic.WildcardTiers.tierOf(reg.getKey(it).toString()) >= 2),
+			"high-bond wildcard never hit tier 2+");
 		java.util.Set<String> poolIds = new java.util.HashSet<>();
 		for (var e : com.thecat.event.SleepPrizeHandler.pool()) poolIds.add(e.itemId());
 		for (int i = 0; i < 200; i++) {

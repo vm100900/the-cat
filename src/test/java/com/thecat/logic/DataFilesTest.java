@@ -24,7 +24,7 @@ class DataFilesTest {
 
     @Test void prizePoolIsNonEmptyWithValidEntries() throws IOException {
         var arr = prizeArray();
-        assertEquals(10, arr.size(), "entry count");
+        assertEquals(9, arr.size(), "entry count");
         java.util.Set<String> ids = new java.util.HashSet<>();
         for (var el : arr) {
             var o = el.getAsJsonObject();
@@ -38,6 +38,7 @@ class DataFilesTest {
             }
             assertTrue(o.keySet().stream().allMatch(k -> java.util.Set.of("item", "weight", "tier", "count").contains(k)), "unknown field " + o);
         }
+        assertFalse(ids.contains("minecraft:lava_bucket"), "lava bucket is in starter chest, not prize pool");
     }
 
     @Test void woolEntryGivesThreeWoolAtAboutHalfTheBaseWeight() throws IOException {
@@ -60,16 +61,21 @@ class DataFilesTest {
     @Test void foodTiersIsNonEmpty() throws IOException {
         String json = load("food_tiers.json");
         assertFalse(json.isBlank());
-        assertTrue(json.contains("\"premium\"") && json.contains("\"ordinary\""));
-        assertTrue(json.contains("minecraft:"), "food tiers should list item ids");
         com.google.gson.JsonObject o = com.google.gson.JsonParser.parseString(json).getAsJsonObject();
-        java.util.List<String> ordinary = new java.util.ArrayList<>();
-        o.getAsJsonArray("ordinary").forEach(e -> ordinary.add(e.getAsString()));
-        assertEquals(java.util.List.of("minecraft:cod", "minecraft:salmon", "minecraft:cooked_cod", "minecraft:cooked_salmon",
-            "minecraft:tropical_fish"), ordinary);
-        java.util.List<String> premium = new java.util.ArrayList<>();
-        o.getAsJsonArray("premium").forEach(e -> premium.add(e.getAsString()));
-        assertFalse(premium.contains("minecraft:tropical_fish"), "tropical fish is ordinary only");
+        for (BondLogic.FoodTier tier : BondLogic.FoodTier.values()) {
+            String key = tier.name().toLowerCase(java.util.Locale.ROOT);
+            assertTrue(o.has(key), "missing tier " + key);
+            assertFalse(o.getAsJsonArray(key).isEmpty(), "empty tier " + key);
+        }
+        java.util.List<String> rawFish = new java.util.ArrayList<>();
+        o.getAsJsonArray("raw_fish").forEach(e -> rawFish.add(e.getAsString()));
+        assertEquals(java.util.List.of("minecraft:cod", "minecraft:salmon", "minecraft:tropical_fish"), rawFish);
+        java.util.List<String> cookedFish = new java.util.ArrayList<>();
+        o.getAsJsonArray("cooked_fish").forEach(e -> cookedFish.add(e.getAsString()));
+        assertEquals(java.util.List.of("minecraft:cooked_cod", "minecraft:cooked_salmon"), cookedFish);
+        assertEquals("minecraft:golden_carrot", o.getAsJsonArray("golden_carrot").get(0).getAsString());
+        assertEquals("minecraft:golden_apple", o.getAsJsonArray("golden_apple").get(0).getAsString());
+        assertEquals("minecraft:enchanted_golden_apple", o.getAsJsonArray("enchanted_apple").get(0).getAsString());
     }
 
     private static com.google.gson.JsonObject json(String path) throws IOException {

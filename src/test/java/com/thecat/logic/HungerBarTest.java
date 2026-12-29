@@ -29,8 +29,11 @@ class HungerBarTest {
         assertEquals(0f, s.tick().damage());
     }
     @Test void feedCapsAtMax() { assertEquals(20, HungerBar.State.full().feed(8).hunger()); }
-    @Test void premiumFeedsMoreThanOrdinary() {
-        assertEquals(4, HungerBar.feedAmount(FoodTier.ORDINARY));
-        assertEquals(8, HungerBar.feedAmount(FoodTier.PREMIUM));
+    @Test void betterFoodFeedsAtLeastAsMuchAsFish() {
+        assertEquals(4, HungerBar.feedAmount(FoodTier.RAW_FISH));
+        assertEquals(6, HungerBar.feedAmount(FoodTier.COOKED_FISH));
+        assertEquals(8, HungerBar.feedAmount(FoodTier.GOLDEN_CARROT));
+        assertEquals(8, HungerBar.feedAmount(FoodTier.GOLDEN_APPLE));
+        assertEquals(8, HungerBar.feedAmount(FoodTier.ENCHANTED_APPLE));
     }
 }

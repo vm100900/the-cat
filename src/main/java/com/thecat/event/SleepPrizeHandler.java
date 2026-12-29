@@ -8,6 +8,7 @@ import com.thecat.entity.SpecialCatEntity;
 import com.thecat.logic.HungerLogic;
 import com.thecat.logic.PrizeRoller;
 import com.thecat.logic.WildcardPrize;
+import com.thecat.logic.WildcardTiers;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.entity.event.v1.EntitySleepEvents;
 import net.minecraft.core.BlockPos;
@@ -54,17 +55,21 @@ public final class SleepPrizeHandler {
 	 * wildcard never hits.
 	 */
 	private static volatile List<Item> wildcardItems;
+	private static volatile List<List<Item>> wildcardTiers;
 
 	private SleepPrizeHandler() {}
 
 	public static void register() {
 		pool = loadPool();
 		// Recipes and tags are loaded by SERVER_STARTED; rebuilt after /reload, never per roll.
-		ServerLifecycleEvents.SERVER_STARTED.register(server -> wildcardItems = buildWildcardItems(server));
+		ServerLifecycleEvents.SERVER_STARTED.register(server -> rebuildWildcardCache(server));
 		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, rm, ok) -> {
-			if (ok) wildcardItems = buildWildcardItems(server);
+			if (ok) rebuildWildcardCache(server);
 		});
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> wildcardItems = null);
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			wildcardItems = null;
+			wildcardTiers = null;
+		});
 		EntitySleepEvents.STOP_SLEEPING.register(SleepPrizeHandler::onStopSleeping);
 	}
 
@@ -144,17 +149,46 @@ public final class SleepPrizeHandler {
 		}
 	}
 
+	private static void rebuildWildcardCache(MinecraftServer server) {
+		List<Item> items = buildWildcardItems(server);
+		wildcardItems = items;
+		wildcardTiers = bucketByTier(items);
+	}
+
+	private static List<List<Item>> bucketByTier(List<Item> items) {
+		List<List<Item>> buckets = new ArrayList<>(WildcardTiers.TIER_COUNT);
+		for (int i = 0; i < WildcardTiers.TIER_COUNT; i++) buckets.add(new ArrayList<>());
+		for (Item item : items) {
+			int tier = WildcardTiers.tierOf(BuiltInRegistries.ITEM.getKey(item).toString());
+			buckets.get(Math.max(0, Math.min(WildcardTiers.TIER_COUNT - 1, tier))).add(item);
+		}
+		return buckets.stream().map(List::copyOf).toList();
+	}
+
 	/** The cached wildcard list (built lazily if a caller runs before SERVER_STARTED). Public for gametests. */
 	public static List<Item> wildcardItems(MinecraftServer server) {
 		List<Item> l = wildcardItems;
-		if (l == null) wildcardItems = l = buildWildcardItems(server);
+		if (l == null) {
+			rebuildWildcardCache(server);
+			l = wildcardItems;
+		}
 		return l;
 	}
 
+	/** Wildcard items grouped into tiers 0..3. Public for gametests. */
+	public static List<List<Item>> wildcardTiers(MinecraftServer server) {
+		List<List<Item>> t = wildcardTiers;
+		if (t == null) {
+			rebuildWildcardCache(server);
+			t = wildcardTiers;
+		}
+		return t;
+	}
+
 	/**
-	 * One prize: when {@code wildcardRoll} hits {@link WildcardPrize#isWildcard} and the raw list is not empty, one raw
-	 * item (uniform, stack size 1, default components); otherwise the weighted pool roll with the bond. Enchanted books
-	 * get a real enchantment either way. Public for gametests; may return an empty stack only if the pool names
+	 * One prize: when {@code wildcardRoll} hits {@link WildcardPrize#isWildcard} and the raw list is not empty, one
+	 * bond-ranked raw item (stack size 1, default components); otherwise the bond-gated weighted pool roll. Enchanted
+	 * books get a real enchantment either way. Public for gametests; may return an empty stack only if the pool names
 	 * an item that vanished.
 	 */
 	public static ItemStack createPrize(ServerLevel level, int bond, double wildcardRoll) {
@@ -168,7 +202,7 @@ public final class SleepPrizeHandler {
 		int count = 1;
 		List<Item> items = WildcardPrize.isWildcard(wildcardRoll) ? wildcardItems(level.getServer()) : List.of();
 		if (!items.isEmpty()) {
-			item = items.get(WildcardPrize.pick(items.size(), rnd.nextDouble()));
+			item = WildcardPrize.pickTiered(wildcardTiers(level.getServer()), bond, rnd.nextDouble(), rnd.nextDouble());
 		} else {
 			RandomGenerator gen = poolRoll == null ? asGenerator(rnd) : new RandomGenerator() {
 				@Override public long nextLong() { return 0; }

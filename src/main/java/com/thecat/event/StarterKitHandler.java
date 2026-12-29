@@ -407,11 +407,12 @@ public final class StarterKitHandler {
 		return List.of(
 			guideBook(),
 			new ItemStack(Items.WATER_BUCKET),
+			new ItemStack(Items.LAVA_BUCKET),
 			new ItemStack(Items.FISHING_ROD),
 			new ItemStack(Items.GRAVEL, 2));
 	}
 
-	/** Puts {@link #starterItems()} into slots 0..3, one distinct slot each. */
+	/** Puts {@link #starterItems()} into slots 0..4, one distinct slot each. */
 	public static void fillChest(ChestBlockEntity chest) {
 		List<ItemStack> items = starterItems();
 		for (int slot = 0; slot < items.size(); slot++) chest.setItem(slot, items.get(slot));

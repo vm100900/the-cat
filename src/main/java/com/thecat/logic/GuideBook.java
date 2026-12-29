@@ -90,15 +90,20 @@ public final class GuideBook {
             "The kittens stay near you and walk after you, but never teleport to you.\n\n"
                 + "Tell one to sit and it stays where it is.",
             "SLEEP PRIZES\n\nAfter a full sleep your cat, if it is within " + PRIZE_RANGE
-                + " blocks, leaves a prize by the bed. Premium food makes rare prizes more likely."
+                + " blocks, leaves a prize by the bed. Higher bond unlocks rarer prizes."
                 + "\n\nNo prize while it is hostile.",
             "There is a small " + wildPct
                 + "% chance of a raw item from anywhere in the game (ores, mob drops, plants), but not crafted items."
                 + "\n\nSleeping often leaves " + WOOL_COUNT + " wool from the cat: enough for a bed with planks.",
-            "FEEDING\n\nOrdinary: raw or cooked cod and salmon, tropical fish. +" + HungerBar.feedAmount(BondLogic.FoodTier.ORDINARY)
-                + " hunger, no bond.\n\nPremium: golden carrot, golden apple, enchanted golden apple. +"
-                + HungerBar.feedAmount(BondLogic.FoodTier.PREMIUM) + " hunger, +"
-                + BondLogic.gain(BondLogic.FoodTier.PREMIUM) + " bond.",
+            "FEEDING\n\nFish: cod, salmon, tropical fish (+" + HungerBar.feedAmount(BondLogic.FoodTier.RAW_FISH)
+                + " hunger; cooked +" + HungerBar.feedAmount(BondLogic.FoodTier.COOKED_FISH)
+                + ").\n\nBetter: golden carrot, golden apple, enchanted golden apple (+"
+                + HungerBar.feedAmount(BondLogic.FoodTier.GOLDEN_CARROT) + "). +"
+                + BondLogic.gain(BondLogic.FoodTier.RAW_FISH) + "/+"
+                + BondLogic.gain(BondLogic.FoodTier.COOKED_FISH) + "/+"
+                + BondLogic.gain(BondLogic.FoodTier.GOLDEN_CARROT) + "/+"
+                + BondLogic.gain(BondLogic.FoodTier.GOLDEN_APPLE) + "/+"
+                + BondLogic.gain(BondLogic.FoodTier.ENCHANTED_APPLE) + " bond/day.",
             "HUNGER\n\nThe bar holds " + HungerBar.MAX + " and loses 1 every " + drainSec + " s.\n\n"
                 + "At 0 the cat takes " + starveHp + " damage every " + starveSec + " s. Feeding stops it at once.",
             "Feed the cat once every day. If a whole day passes unfed, there is a " + hostilePct
@@ -111,6 +116,6 @@ public final class GuideBook {
             "NEIGHBOURS\n\nEach player has their own island. Islands sit " + IslandSlots.ISLAND_SPACING
                 + " blocks apart, so the next one is a " + IslandSlots.ISLAND_GAP + " block bridge away.\n\n"
                 + "A dog only hunts the cats of his own player.",
-            "TIPS\n\nKeep the cat fed.\nKeep the dog boxed in.\nThe spruce tree is your wood. The chest holds water, a fishing rod and gravel. Lava: cat gifts.\n\nGood luck!");
+            "TIPS\n\nKeep the cat fed.\nKeep the dog boxed in.\nThe spruce tree is your wood. The chest holds water, lava, a fishing rod and gravel.\n\nGood luck!");
     }
 }

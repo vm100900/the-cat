@@ -106,8 +106,9 @@ public class StarterGameTest {
 			ChestBlockEntity chest = (ChestBlockEntity) level.getBlockEntity(chestPos);
 			assertGuideBook(helper, chest.getItem(0), "slot 0");
 			helper.assertTrue(chest.getItem(1).is(Items.WATER_BUCKET) && chest.getItem(1).getCount() == 1, "slot 1 not water bucket");
-			helper.assertTrue(chest.getItem(2).is(Items.FISHING_ROD) && chest.getItem(2).getCount() == 1, "slot 2 not fishing rod");
-			helper.assertTrue(chest.getItem(3).is(Items.GRAVEL) && chest.getItem(3).getCount() == 2, "slot 3 not 2 gravel");
+			helper.assertTrue(chest.getItem(2).is(Items.LAVA_BUCKET) && chest.getItem(2).getCount() == 1, "slot 2 not lava bucket");
+			helper.assertTrue(chest.getItem(3).is(Items.FISHING_ROD) && chest.getItem(3).getCount() == 1, "slot 3 not fishing rod");
+			helper.assertTrue(chest.getItem(4).is(Items.GRAVEL) && chest.getItem(4).getCount() == 2, "slot 4 not 2 gravel");
 			int filled = 0, books = 0;
 			java.util.Set<net.minecraft.world.item.Item> kinds = new java.util.HashSet<>();
 			for (int i = 0; i < chest.getContainerSize(); i++) {
@@ -118,13 +119,14 @@ public class StarterGameTest {
 				if (chest.getItem(i).is(Items.WRITTEN_BOOK)) books++;
 			}
 			helper.assertValueEqual(books, 1, "chest must hold exactly one written book");
-			helper.assertValueEqual(filled, 4, "chest must hold exactly 4 stacks");
+			helper.assertValueEqual(filled, 5, "chest must hold exactly 5 stacks");
 			helper.assertValueEqual(kinds, java.util.Set.of(Items.WRITTEN_BOOK, Items.WATER_BUCKET,
-				Items.FISHING_ROD, Items.GRAVEL), "chest content set");
+				Items.LAVA_BUCKET, Items.FISHING_ROD, Items.GRAVEL), "chest content set");
 			ChestBlockEntity t = new ChestBlockEntity(chestPos.above(50), Blocks.CHEST.defaultBlockState());
 			com.thecat.event.StarterKitHandler.fillChest(t);
+			var expected = com.thecat.event.StarterKitHandler.starterItems();
 			for (int i = 0; i < t.getContainerSize(); i++)
-				helper.assertTrue(ItemStack.matches(t.getItem(i), i < 4 ? com.thecat.event.StarterKitHandler.starterItems().get(i) : ItemStack.EMPTY),
+				helper.assertTrue(ItemStack.matches(t.getItem(i), i < expected.size() ? expected.get(i) : ItemStack.EMPTY),
 					"fillChest slot " + i + " wrong");
 
 			assertRealSpruce(helper, level, l, "void");
